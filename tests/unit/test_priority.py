@@ -1,4 +1,4 @@
-import pytz
+from datetime import timezone
 
 from incidentdesk.priority import compute_priority
 from tests.conftest import chicago
@@ -23,5 +23,5 @@ def test_maintenance_lowers_one_level():
 
 
 def test_time_is_compared_in_the_service_time_zone():
-    at = chicago(2026, 10, 13, 14, 0).astimezone(pytz.utc)  # 19:00 UTC
+    at = chicago(2026, 10, 13, 14, 0).astimezone(timezone.utc)  # 19:00 UTC
     assert compute_priority("major", True, at) == "P1"
