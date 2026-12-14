@@ -1,6 +1,4 @@
-from datetime import datetime
-
-import pytz
+from datetime import datetime, timedelta, timezone
 
 from incidentdesk.maintenance.windows import in_maintenance, weekly_window
 from incidentdesk.models import MaintenanceWindow
@@ -17,8 +15,17 @@ def test_inside_the_weekly_window():
     assert not in_maintenance(1, chicago(2026, 10, 11, 4, 0), [])
 
 
+def test_weekly_window_keeps_two_elapsed_hours_over_spring_dst_transition():
+    start, end = weekly_window(chicago(2026, 3, 8, 3, 30))
+
+    assert start.isoformat() == "2026-03-08T02:00:00-06:00"
+    assert end.isoformat() == "2026-03-08T05:00:00-05:00"
+    assert end.astimezone(timezone.utc) - start.astimezone(timezone.utc) == timedelta(hours=2)
+    assert in_maintenance(1, chicago(2026, 3, 8, 3, 30), [])
+
+
 def test_one_off_window_applies_only_to_its_service():
-    window = MaintenanceWindow(service_id=2, starts_at=pytz.utc.localize(datetime(2026, 10, 13, 19, 0)),
-                               ends_at=pytz.utc.localize(datetime(2026, 10, 13, 20, 0)), reason="Database upgrade")
+    window = MaintenanceWindow(service_id=2, starts_at=datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc),
+                               ends_at=datetime(2026, 10, 13, 20, 0, tzinfo=timezone.utc), reason="Database upgrade")
     assert in_maintenance(2, chicago(2026, 10, 13, 14, 30), [window])
     assert not in_maintenance(1, chicago(2026, 10, 13, 14, 30), [window])
